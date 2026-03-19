@@ -1,0 +1,2145 @@
+\documentclass[12pt,letterpaper]{article}
+
+% ============================================================
+%  Packages
+% ============================================================
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{circuitikz}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{mdframed}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins}
+\usepackage{pifont}
+\usepackage{tabularx}
+
+% ============================================================
+%  Colours and styles
+% ============================================================
+\definecolor{warnorange}{RGB}{230,100,0}
+\definecolor{tipblue}{RGB}{0,100,180}
+\definecolor{codegreen}{RGB}{0,120,0}
+\definecolor{codegray}{RGB}{128,128,128}
+\definecolor{codeblue}{RGB}{0,0,180}
+\definecolor{codebg}{RGB}{248,248,248}
+\definecolor{titlebg}{RGB}{20,60,120}
+
+% ============================================================
+%  Code listing style (TivaWare / C)
+% ============================================================
+\lstdefinestyle{tivac}{
+  language=C,
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codeblue}\bfseries,
+  commentstyle=\color{codegreen}\itshape,
+  stringstyle=\color{codegray},
+  numberstyle=\tiny\color{codegray},
+  numbers=left,
+  stepnumber=1,
+  numbersep=6pt,
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  rulecolor=\color{gray!40},
+  captionpos=b,
+  morekeywords={uint8_t,uint16_t,uint32_t,int16_t,int32_t,bool,true,false},
+  escapeinside={(*@}{@*)},
+}
+\lstset{style=tivac}
+
+% ============================================================
+%  Custom boxes
+% ============================================================
+\newtcolorbox{warningbox}{
+  colback=warnorange!10, colframe=warnorange, fonttitle=\bfseries,
+  title={\ding{56}~WARNING}, breakable}
+\newtcolorbox{notebox}{
+  colback=tipblue!8, colframe=tipblue, fonttitle=\bfseries,
+  title={\ding{228}~NOTE}, breakable}
+\newtcolorbox{checklistbox}[1]{
+  colback=green!5, colframe=green!60!black, fonttitle=\bfseries,
+  title={#1}, breakable}
+
+% ============================================================
+%  Header / footer
+% ============================================================
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textit{BMS Lab --- TIVA TM4C1294NCPDT}}
+\rhead{\textit{Embedded Systems}}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ============================================================
+%  Convenience macros
+% ============================================================
+\newcommand{\reg}[1]{\texttt{#1}}
+\newcommand{\pin}[1]{\texttt{#1}}
+\newcommand{\ic}[1]{\textsf{#1}}
+\newcommand{\ohm}{\,\si{\ohm}}
+\newcommand{\kohm}{\,\si{\kilo\ohm}}
+\newcommand{\Mohm}{\,\si{\mega\ohm}}
+\newcommand{\nF}{\,\si{\nano\farad}}
+\newcommand{\uF}{\,\si{\micro\farad}}
+\newcommand{\mA}{\,\si{\milli\ampere}}
+\newcommand{\MHz}{\,\si{\mega\hertz}}
+
+% ============================================================
+%  Title metadata
+% ============================================================
+\title{%
+  {\color{titlebg}\rule{\linewidth}{3pt}}\\[6pt]
+  {\LARGE\bfseries Battery Management System Laboratory}\\[4pt]
+  {\large A Four-Week Embedded-Systems Capstone Lab}\\[4pt]
+  {\normalsize TIVA\textsuperscript{\textregistered} TM4C1294NCPDT
+   Microcontroller $\cdot$ 8S1P 1.5\,V NiMH Cell Pack}\\[6pt]
+  {\color{titlebg}\rule{\linewidth}{3pt}}
+}
+\author{%
+  Department of Electrical \& Computer Engineering\\
+  \textit{Embedded Systems --- Final Project Lab}
+}
+\date{Revision 1.0 \\ \today}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+This four-week, approximately 30-hour laboratory guides students through the
+design, construction, and firmware development of a complete
+\emph{Battery Management System} (BMS) for an eight-cell series string of
+\SI{1.5}{\volt} nickel--metal-hydride (NiMH) AA cells
+(8S1P, \SI{9.6}{\volt} nominal).
+Students interface a \ic{TIVA TM4C1294NCPDT} ARM Cortex-M4F
+microcontroller with an \ic{LTC6811-2} twelve-channel cell-voltage monitor
+(SPI), an \ic{INA226} bidirectional current/power monitor (I$^2$C),
+a dual-MOSFET protection switch, an electromechanical relay, and a CAN
+bus transceiver.  By the end of the lab students will have built a
+production-representative BMS that measures individual cell voltages,
+monitors pack current, implements over-voltage, under-voltage,
+over-current, and over-temperature protection, performs passive cell
+balancing, estimates state-of-charge (SoC) by coulomb counting, and
+broadcasts telemetry over a 500\,kbit/s CAN bus.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Safety and Laboratory Policies}
+% ============================================================
+
+\begin{warningbox}
+Read this section \textbf{before} handling any cells, batteries, or power
+electronics.  Failure to follow these safety rules may result in fire,
+chemical burns, electric shock, or permanent equipment damage.
+\end{warningbox}
+
+\subsection{General Electrical Safety}
+\begin{itemize}[leftmargin=*]
+  \item Never connect or disconnect live wiring; power down the pack before
+        reconfiguring any connections.
+  \item Keep the lab bench tidy; loose wires and conductive debris can short
+        the cell stack.
+  \item Use a current-limited bench power supply (limit to
+        \SI{500}{\milli\ampere}) when bringing up new circuitry for the first
+        time.
+  \item Keep one hand in your pocket when working near voltages above
+        \SI{24}{\volt}.
+\end{itemize}
+
+\subsection{NiMH Cell Safety}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Never short-circuit} NiMH cells; they can deliver hundreds of
+        amps into a dead short, causing fire and rupture.
+  \item \textbf{Never reverse-charge} a cell; individual cell voltage must
+        remain above \SI{0.9}{\volt} during discharge.
+  \item \textbf{Never overcharge}; use the over-voltage threshold of
+        \SI{1.45}{\volt/cell} enforced by the BMS firmware.
+  \item Cell temperature must remain below \SI{45}{\celsius}; implement the
+        firmware over-temperature protection before running charge/discharge
+        cycles.
+  \item Swollen or leaking cells must be placed in the designated disposal bin;
+        do not attempt to use or recharge them.
+  \item Wear safety glasses when working with the assembled cell pack.
+\end{itemize}
+
+\subsection{Electrostatic Discharge (ESD)}
+The \ic{LTC6811-2} and the TIVA microcontroller are sensitive to ESD.
+Use an anti-static wrist strap and mat when handling ICs.
+
+\subsection{Equipment Protection}
+\begin{itemize}[leftmargin=*]
+  \item The TIVA LaunchPad is powered by USB (\SI{5}{\volt}) or the
+        \pin{VBUS} rail; \textbf{do not} connect more than \SI{3.6}{\volt} to
+        any GPIO pin.
+  \item The LTC6811-2 SPI lines are referenced to the most-negative cell
+        potential (C0$-$); use an iso\-lated SPI or the daisy-chain isoSPI
+        interface for high-side stacks.  In this lab the cell negative terminal
+        is tied to the system ground for simplicity.
+\end{itemize}
+
+% ============================================================
+\section{Introduction to Battery Management Systems}
+% ============================================================
+
+\subsection{Why Does a Battery Pack Need a BMS?}
+A \emph{Battery Management System} is the electronic intelligence that sits
+between a battery pack and the outside world.  Its primary responsibilities are:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Protection} --- prevent conditions (over-voltage, under-voltage,
+        over-current, over-temperature) that would damage the cells or cause
+        safety hazards.
+  \item \textbf{Monitoring} --- measure each cell's voltage, the pack current,
+        and temperature in real time.
+  \item \textbf{Balancing} --- equalize the state of charge across all cells so
+        the weakest cell does not limit pack capacity.
+  \item \textbf{State estimation} --- compute state-of-charge (SoC) and, in
+        more advanced systems, state-of-health (SoH).
+  \item \textbf{Communication} --- report data to a host system (battery
+        charger, motor controller, display) via a digital interface such as
+        CAN or SMBus.
+\end{enumerate}
+
+\subsection{1.5\,V Cell Chemistry --- NiMH vs.\ Alkaline}
+
+\begin{table}[h!]
+\centering
+\caption{Comparison of 1.5\,V cell chemistries relevant to this lab.}
+\label{tab:chemcomp}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Parameter & NiMH (AA) & Alkaline (AA) \\
+\midrule
+Nominal voltage & \SI{1.20}{\volt} & \SI{1.50}{\volt} \\
+Fully-charged voltage & \SI{1.40}{\volt} & \SI{1.60}{\volt} \\
+Cutoff voltage & \SI{1.00}{\volt} & \SI{0.90}{\volt} \\
+Capacity (typical) & \SI{2500}{\milli\ampere\hour} & \SI{2850}{\milli\ampere\hour} \\
+Rechargeable & Yes & No (primary) \\
+Internal resistance & \SI{15}{\milli\ohm}--\SI{30}{\milli\ohm} & \SI{100}{\milli\ohm}--\SI{300}{\milli\ohm} \\
+Recommended for lab & \textbf{Yes} & Single-use only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{notebox}
+This lab uses rechargeable AA NiMH cells.  All voltage thresholds in
+firmware are calibrated for NiMH chemistry.  If alkaline cells must be
+substituted, update the \texttt{OVP\_THRESH} and \texttt{UVP\_THRESH}
+constants in \texttt{bms\_config.h}.
+\end{notebox}
+
+\subsection{BMS Architecture Overview}
+
+Figure~\ref{fig:bmsblock} shows the top-level block diagram of the system
+built in this lab.  The cell stack feeds a current-sense shunt, then flows
+through the protection MOSFET switch and relay to the load/charger connector.
+The TIVA microcontroller sits at the centre, communicating with all
+peripherals via dedicated buses.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  node distance=1.4cm and 2.0cm,
+  block/.style={rectangle, draw, fill=blue!10, minimum width=2.6cm,
+                minimum height=1.0cm, text centered, font=\small},
+  asic/.style={rectangle, draw, fill=orange!15, minimum width=2.6cm,
+               minimum height=1.0cm, text centered, font=\small},
+  mcu/.style={rectangle, draw, fill=green!15, minimum width=3.2cm,
+              minimum height=2.4cm, text centered, font=\small\bfseries},
+  pwr/.style={rectangle, draw, fill=yellow!20, minimum width=2.0cm,
+              minimum height=0.8cm, text centered, font=\small},
+  arrow/.style={-Stealth, thick},
+  darrow/.style={Stealth-Stealth, thick, dashed},
+]
+% Cell stack
+\node[pwr] (cells) {8S1P NiMH\\Pack};
+% Shunt
+\node[block, right=1.4cm of cells] (shunt) {\SI{10}{\milli\ohm}\\Shunt};
+% Protection switch
+\node[block, right=1.4cm of shunt] (prot) {IRF7319\\MOSFET\\+ G5LE Relay};
+% Load connector
+\node[pwr, right=1.4cm of prot] (load) {Load /\\Charger};
+% MCU
+\node[mcu, below=2.0cm of shunt] (mcu) {TIVA\\TM4C1294NCPDT\\120\,MHz Cortex-M4F};
+% LTC6811
+\node[asic, left=1.8cm of mcu] (ltc) {LTC6811-2\\Cell Monitor\\(SPI)};
+% INA226
+\node[asic, right=1.8cm of mcu] (ina) {INA226\\Current Monitor\\(I$^2$C)};
+% Thermistors
+\node[block, below=1.2cm of ltc] (ntc) {NTC\\Thermistors\\$\times 4$};
+% CAN
+\node[asic, below=1.2cm of mcu] (can) {SN65HVD230\\CAN Transceiver};
+% OLED
+\node[block, below=1.2cm of ina] (oled) {SSD1306\\OLED Display\\(I$^2$C)};
+% Power rail
+\node[pwr, above=1.2cm of mcu] (vreg) {3.3\,V / 5\,V\\Regulators};
+
+% Arrows - power path
+\draw[arrow, very thick, red] (cells) -- (shunt);
+\draw[arrow, very thick, red] (shunt) -- (prot);
+\draw[arrow, very thick, red] (prot) -- (load);
+% SPI bus
+\draw[darrow, blue] (mcu) -- node[above,font=\tiny]{SPI} (ltc);
+% I2C bus
+\draw[darrow, blue] (mcu) -- node[above,font=\tiny]{I$^2$C} (ina);
+% Sense lines from shunt to INA226
+\draw[darrow, orange] (shunt) -- node[right,font=\tiny]{V$_{shunt}$} (ina);
+% Cell taps to LTC6811
+\draw[darrow, orange] (cells) -- node[left,font=\tiny]{C0--C8} (ltc);
+% LTC6811 to MCU GPIO (protection)
+\draw[arrow, purple] (mcu.west) -- +(-0.5,0) |- node[left,font=\tiny,pos=0.3]{DCC/GPIO} (prot.south);
+% Thermistor to LTC6811
+\draw[darrow, orange] (ntc) -- node[right,font=\tiny]{ADC} (ltc);
+% MCU to CAN
+\draw[darrow, blue] (mcu) -- node[right,font=\tiny]{CAN0} (can);
+% MCU to OLED
+\draw[darrow, blue] (ina) -- node[right,font=\tiny]{I$^2$C} (oled);
+% Power
+\draw[arrow, dashed] (vreg) -- (mcu);
+
+\end{tikzpicture}
+\caption{Top-level BMS block diagram.  Red arrows show the main power path;
+  blue arrows show digital communication; orange arrows show analogue sense
+  signals.}
+\label{fig:bmsblock}
+\end{figure}
+
+\subsection{BMS State Machine}
+The firmware implements the finite state machine shown in
+Figure~\ref{fig:fsm}.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  state/.style={ellipse, draw, fill=blue!12, minimum width=2.4cm,
+                minimum height=1.0cm, text centered, font=\small},
+  fault/.style={ellipse, draw, fill=red!20, minimum width=2.4cm,
+                minimum height=1.0cm, text centered, font=\small},
+  arrow/.style={-Stealth, thick},
+  every edge/.style={draw, -Stealth, font=\tiny},
+]
+\node[state] (init)  {INIT};
+\node[state, right=2.5cm of init]  (idle)  {IDLE};
+\node[state, right=2.5cm of idle]  (chg)   {CHARGING};
+\node[state, below=2.0cm of idle]  (disch) {DISCHARGING};
+\node[fault, right=2.5cm of disch] (fault) {FAULT};
+\node[state, left=2.5cm of disch]  (bal)   {BALANCING};
+
+\draw[arrow] (init)  -- node[above]{\tiny HW OK} (idle);
+\draw[arrow] (idle)  -- node[above]{\tiny charger} (chg);
+\draw[arrow] (idle)  -- node[right]{\tiny load} (disch);
+\draw[arrow] (chg)   -- node[right]{\tiny full} (bal);
+\draw[arrow] (bal)   -- node[above]{\tiny balanced} (idle);
+\draw[arrow] (disch) -- node[above]{\tiny load off} (idle);
+\draw[arrow] (chg)   to[bend right=15] node[above,sloped]{\tiny OVP/OTP} (fault);
+\draw[arrow] (disch) -- node[above]{\tiny OCP/UVP/OTP} (fault);
+\draw[arrow] (fault) to[bend right=30] node[below,sloped]{\tiny reset} (init);
+\end{tikzpicture}
+\caption{BMS firmware state machine.}
+\label{fig:fsm}
+\end{figure}
+
+
+% ============================================================
+\section{Bill of Materials}
+% ============================================================
+
+Table~\ref{tab:bom} lists every component required to build one lab station.
+Prices are approximate retail (Digi-Key / Mouser, 2025).
+
+\begin{longtable}{@{}p{0.4cm}p{3.8cm}p{4.2cm}p{2.0cm}rr@{}}
+\caption{Complete Bill of Materials per lab station.}
+\label{tab:bom}\\
+\toprule
+\textbf{Qty} & \textbf{Description} & \textbf{Part Number} & \textbf{Supplier} &
+\textbf{Unit \$} & \textbf{Total \$} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{c}{\tablename~\thetable{} (continued)}\\
+\toprule
+\textbf{Qty} & \textbf{Description} & \textbf{Part Number} & \textbf{Supplier} &
+\textbf{Unit \$} & \textbf{Total \$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+%
+1  & TIVA TM4C1294NCPDT EK-TM4C1294XL LaunchPad &
+     EK-TM4C1294XL & TI / Digi-Key & 19.99 & 19.99 \\
+1  & LTC6811-2HLWE\#PBF, 44-TSSOP cell monitor &
+     LTC6811-2HLWE\#PBF & Analog Devices & 14.50 & 14.50 \\
+1  & INA226AIDGST, MSOP-8 current/power monitor &
+     INA226AIDGST & TI & 2.80 & 2.80 \\
+1  & IRF7319TRPBF, SO-8 dual N+P MOSFET &
+     IRF7319TRPBF & Infineon & 1.90 & 1.90 \\
+1  & UCC27517ADBVT, SOT-23-5 single gate driver &
+     UCC27517ADBVT & TI & 0.95 & 0.95 \\
+1  & G5LE-1-E DC12, Omron 12\,V SPDT 10\,A relay &
+     G5LE-1-E-DC12 & Omron / Digi-Key & 3.15 & 3.15 \\
+1  & SN65HVD230DR, SOIC-8 CAN transceiver &
+     SN65HVD230DR & TI & 1.80 & 1.80 \\
+1  & WSL2512R0100FEA, 10\,m$\Omega$ 1\,W shunt resistor &
+     WSL2512R0100FEA & Vishay & 0.85 & 0.85 \\
+4  & 10\,k$\Omega$ NTC thermistor, MF52 type, B=3950 &
+     NTCLE100E3103JB0 & Vishay & 0.30 & 1.20 \\
+8  & AA NiMH rechargeable cell, 2500\,mAh min &
+     GP270AAHC & GP Batteries & 1.50 & 12.00 \\
+1  & 8$\times$AA battery holder with leads &
+     BH8AA-W & MPD & 1.20 & 1.20 \\
+1  & SSD1306 128$\times$64 OLED module (I$^2$C) &
+     --- & Generic & 4.00 & 4.00 \\
+20 & 100\,nF X7R ceramic capacitor, 0402 or through-hole &
+     Various & Any & 0.05 & 1.00 \\
+4  & 10\,\si{\micro\farad} 25\,V electrolytic capacitor &
+     Various & Any & 0.20 & 0.80 \\
+2  & 10\,\si{\ohm} 0.25\,W resistor (gate resistor) &
+     Various & Any & 0.05 & 0.10 \\
+16 & 100\,k\si{\ohm} resistor (cell-tap voltage divider upper) &
+     Various & Any & 0.05 & 0.80 \\
+16 & 10\,k\si{\ohm} resistor (cell-tap voltage divider lower) &
+     Various & Any & 0.05 & 0.80 \\
+1  & 1N4007 flyback diode for relay coil &
+     1N4007 & Any & 0.10 & 0.10 \\
+1  & BC547 NPN transistor for relay drive &
+     BC547 & Any & 0.15 & 0.15 \\
+1  & 1\,k\si{\ohm} resistor (relay base resistor) &
+     Various & Any & 0.05 & 0.05 \\
+1  & Solderless breadboard 830 tie-point &
+     --- & Generic & 5.00 & 5.00 \\
+1  & Assorted jumper wires (M-M, M-F) set &
+     --- & Generic & 3.00 & 3.00 \\
+1  & USB Type-A to Micro-B cable &
+     --- & Generic & 2.00 & 2.00 \\
+\multicolumn{5}{r}{\textbf{Approx.\ Total}} & \textbf{\$78.14} \\
+\end{longtable}
+
+\begin{notebox}
+  The \ic{LTC6811-2} is a 12-cell monitor.  Only inputs C0--C8 are used
+  for the 8-cell pack.  Inputs C9--C12 must be tied to GND or left open
+  per the datasheet (pin C12 tied to the most-positive cell terminal
+  through a \SI{100}{\ohm} resistor).
+\end{notebox}
+
+% ============================================================
+\section{Hardware Architecture and Connections}
+% ============================================================
+
+\subsection{TIVA TM4C1294NCPDT Microcontroller}
+
+The \ic{EK-TM4C1294XL} LaunchPad hosts the TM4C1294NCPDT, a
+120\,MHz ARM Cortex-M4F with a floating-point unit, 1\,MB flash,
+256\,KB SRAM, and a rich peripheral set.  Key peripherals used in this
+lab are listed in Table~\ref{tab:tivaperiph}.
+
+\begin{table}[h!]
+\centering
+\caption{TIVA peripherals used in this lab.}
+\label{tab:tivaperiph}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Peripheral} & \textbf{Function} & \textbf{Pins} & \textbf{Connected to} \\
+\midrule
+SSI0 (SPI Mode~3) & Cell monitor bus & PA2,PA4,PA5 + PD6 CS & LTC6811-2 \\
+I$^2$C0           & Sensor/display bus & PB2 (SCL), PB3 (SDA) & INA226, OLED \\
+CAN0              & Telemetry bus      & PE4 (RX), PE5 (TX)   & SN65HVD230 \\
+ADC0 Seq~3        & Backup cell tap    & PE3 (AIN0)           & Cell tap 4 \\
+GPIO PD0          & Discharge FET gate & PD0                  & UCC27517 IN \\
+GPIO PD1          & Charge FET gate    & PD1                  & Charge path FET \\
+GPIO PD2          & Relay coil drive   & PD2                  & BC547 base \\
+GPIO PF0          & Status LED         & PF0                  & Red LED \\
+GPIO PF4          & User button SW1    & PF4                  & Push-button \\
+SysTick           & 1\,ms timebase     & ---                  & Internal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{LTC6811-2 Cell Voltage Monitor}
+
+The \ic{LTC6811-2} is a 12-cell (configurable) battery stack monitor with:
+\begin{itemize}[leftmargin=*]
+  \item \SI{100}{\micro\volt} voltage measurement resolution.
+  \item Measurement range \SI{0}{\volt}--\SI{5}{\volt} per cell (suitable for
+        1.5\,V NiMH cells).
+  \item On-chip 14-bit ADC, PEC-15 CRC error detection.
+  \item Passive cell balancing via external N-FET switches (S1--S12).
+  \item SPI interface (Mode~3, up to \SI{1}{\mega\hertz}).
+  \item Daisy-chainable isoSPI interface for high-voltage stacks.
+\end{itemize}
+
+\paragraph{Important Timing Requirements}
+\begin{itemize}[leftmargin=*]
+  \item Wake-up: toggle \pin{CS\#} low for at least \SI{300}{\micro\second} to
+        wake from SLEEP state.
+  \item After issuing \texttt{ADCV}, wait at least \SI{2.335}{\milli\second}
+        (normal mode, all cells) before reading results.
+  \item A \SI{4.4}{\milli\second} timeout returns the device to SLEEP;
+        send a dummy byte to keep it awake during long operations.
+\end{itemize}
+
+\subsection{INA226 Current and Power Monitor}
+
+The \ic{INA226} measures both shunt voltage (current) and bus voltage:
+\begin{itemize}[leftmargin=*]
+  \item Shunt voltage range: $\pm$\SI{81.92}{\milli\volt}, LSB \SI{2.5}{\micro\volt}.
+  \item Bus voltage range: 0--\SI{36}{\volt}, LSB \SI{1.25}{\milli\volt}.
+  \item I$^2$C address in this lab: \texttt{0x40} (A0=A1=GND).
+  \item Calibration register: $\text{Cal} = \lfloor 0.00512 / (I_{LSB} \times R_{shunt}) \rfloor$
+        With $I_{LSB} = \SI{1}{\milli\ampere}$ and $R_{shunt} = \SI{10}{\milli\ohm}$:
+        $\text{Cal} = 512$ (\texttt{0x0200}).
+\end{itemize}
+
+\subsection{Protection Circuit}
+
+Figure~\ref{fig:protschemsimple} shows the simplified protection switch.
+The \ic{IRF7319} contains one N-channel and one P-channel MOSFET in a single
+SO-8 package.  In this lab the N-channel FET is used as the primary
+discharge-path switch; a P-channel or a second N-channel with a charge pump
+can be added for the charge path.
+
+\begin{figure}[h!]
+\centering
+\begin{circuitikz}[scale=0.85, transform shape]
+  % Cell stack
+  \draw (0,4) to[battery, l=8S NiMH, v=$V_{pack}$] (0,0);
+  % Shunt
+  \draw (0,4) -- (1.5,4)
+        to[R, l_=\SI{10}{\milli\ohm}, i>_=$I_{pack}$] (3.5,4)
+        -- (4.5,4);
+  % N-FET
+  \draw (4.5,4) to[Tnmos, l=IRF7319(N), n=nfet] (4.5,1.5);
+  % Relay
+  \draw (4.5,1.5) to[nos, l=G5LE-1, n=relay] (4.5,0) -- (0,0);
+  % Load connector
+  \draw (6.5,4) -- (nfet.drain);
+  \draw (6.5,4) to[short, -o] (7.5,4) node[right]{LOAD$+$};
+  \draw (4.5,0) to[short, -o] (7.5,0) node[right]{LOAD$-$};
+  % Gate driver
+  \draw (nfet.gate) -- ++(-1,0) node[left]{\footnotesize UCC27517 OUT};
+  % INA226 sense
+  \draw (1.5,4) to[short, -o] (1.5,3) node[below]{\footnotesize INP};
+  \draw (3.5,4) to[short, -o] (3.5,3) node[below]{\footnotesize INN};
+  \node at (2.5,3) {\footnotesize INA226};
+\end{circuitikz}
+\caption{Simplified protection circuit schematic.}
+\label{fig:protschemsimple}
+\end{figure}
+
+\begin{notebox}
+The relay (\ic{G5LE-1}) provides a second, galvanically-isolated disconnect
+in case the MOSFET fails short.  In normal operation both the FET and relay
+are controlled simultaneously.  The relay coil (\SI{12}{\volt}, \SI{30}{\milli\ampere})
+is driven by a BC547 NPN transistor from TIVA GPIO \pin{PD2}.
+\end{notebox}
+
+
+% ============================================================
+\section{Week 1 --- Hardware Setup and Direct Cell Voltage Measurement}
+% ============================================================
+\textbf{Duration:} approximately 7.5 hours \quad
+\textbf{Weight:} 20\% of lab grade
+
+\subsection{Objectives}
+By the end of this session students will be able to:
+\begin{enumerate}[leftmargin=*]
+  \item Safely assemble the 8S1P NiMH cell pack and verify individual cell
+        voltages with a multimeter.
+  \item Design and construct a resistive voltage-divider network to scale
+        cell-tap voltages into the TIVA ADC input range (0--\SI{3.3}{\volt}).
+  \item Configure the TIVA ADC0 peripheral using TivaWare DriverLib and
+        read cell voltages.
+  \item Transmit measured data over UART at 115\,200\,baud for PC
+        visualisation.
+  \item Verify divider accuracy against direct multimeter readings.
+\end{enumerate}
+
+\subsection{Background}
+
+\subsubsection{Resistive Voltage Divider for Cell-Tap Sensing}
+
+Each cell tap in an 8S stack produces a voltage referenced to the
+negative terminal of the pack.  The voltage at tap $n$ is
+$V_{tap,n} = n \times V_{cell}$
+where $V_{cell} \approx \SI{1.2}{\volt}$ (NiMH nominal).
+
+\begin{align}
+V_{tap,n} &= n \cdot V_{cell} \label{eq:vtap}\\
+V_{ADC,n} &= V_{tap,n} \cdot \frac{R_2}{R_1 + R_2} \label{eq:divider}
+\end{align}
+
+Choose the divider ratio so that the maximum tap voltage ($8 \times
+\SI{1.45}{\volt} = \SI{11.6}{\volt}$) maps to \SI{3.0}{\volt} (leaving
+\SI{0.3}{\volt} headroom below the \SI{3.3}{\volt} rail).
+
+\[
+  \frac{R_2}{R_1+R_2} = \frac{3.0}{11.6} \approx 0.259
+\]
+
+With standard values $R_1 = \SI{100}{\kilo\ohm}$ and $R_2 = \SI{36}{\kilo\ohm}$
+(use two \SI{18}{\kilo\ohm} in series):
+\[
+  V_{ADC,n} = V_{tap,n} \times \frac{36}{136} = 0.2647 \cdot V_{tap,n}
+\]
+
+In firmware, invert the divider and subtract adjacent tap readings to get
+individual cell voltage:
+\begin{equation}
+  V_{cell,n} = (V_{ADC,n} - V_{ADC,n-1}) \times \frac{R_1+R_2}{R_2}
+  \label{eq:cellinv}
+\end{equation}
+
+\subsubsection{TIVA ADC0 Configuration}
+
+The TIVA TM4C1294 ADC is a 12-bit successive-approximation (SAR) converter
+with a \SI{3.3}{\volt} reference.  Resolution:
+\[
+  V_{LSB} = \frac{3.3}{4096} \approx \SI{806}{\micro\volt}
+\]
+
+Key TivaWare calls used in Week~1:
+\begin{lstlisting}[caption={ADC0 initialisation --- Week 1 skeleton.},
+                   label={lst:adcinit}]
+#include <stdint.h>
+#include <stdbool.h>
+#include "inc/hw_memmap.h"
+#include "driverlib/sysctl.h"
+#include "driverlib/adc.h"
+#include "driverlib/gpio.h"
+#include "driverlib/pin_map.h"
+
+#define NUM_CELLS   8
+#define ADC_VREF    3.3f
+#define DIV_RATIO   (136.0f / 36.0f)   /* (R1+R2)/R2 */
+
+void ADC0_Init(void)
+{
+    /* Enable ADC0 and GPIO port E clocks */
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_ADC0);
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_GPIOE);
+    while(!SysCtlPeripheralReady(SYSCTL_PERIPH_ADC0)) {}
+
+    /* PE3 = AIN0 (cell tap 4 backup measurement) */
+    GPIOPinTypeADC(GPIO_PORTE_BASE, GPIO_PIN_3);
+
+    /* Sequencer 3: single-sample, highest priority */
+    ADCSequenceConfigure(ADC0_BASE, 3, ADC_TRIGGER_PROCESSOR, 0);
+    ADCSequenceStepConfigure(ADC0_BASE, 3, 0,
+                             ADC_CTL_CH0 | ADC_CTL_IE | ADC_CTL_END);
+    ADCSequenceEnable(ADC0_BASE, 3);
+    ADCIntClear(ADC0_BASE, 3);
+}
+
+uint32_t ADC0_ReadRaw(void)
+{
+    uint32_t result;
+    ADCProcessorTrigger(ADC0_BASE, 3);
+    while(!ADCIntStatus(ADC0_BASE, 3, false)) {}
+    ADCIntClear(ADC0_BASE, 3);
+    ADCSequenceDataGet(ADC0_BASE, 3, &result);
+    return result;
+}
+
+float ADC0_ReadVoltage(void)
+{
+    return ((float)ADC0_ReadRaw() / 4095.0f) * ADC_VREF * DIV_RATIO;
+}
+\end{lstlisting}
+
+\subsection{Pre-Lab Questions (complete before lab)}
+\begin{enumerate}[leftmargin=*]
+  \item Calculate the exact divider output voltage for tap 8 when all cells
+        are at \SI{1.45}{\volt} (fully charged).  Is it within the ADC range?
+  \item What is the worst-case measurement error in millivolts if the
+        resistors have $\pm 1\%$ tolerance?  Show your working.
+  \item What TIVA GPIO port and pin is connected to ADC channel AIN0?
+        (Refer to the TM4C1294NCPDT datasheet, Table~11-1.)
+  \item Explain why it is not practical to connect the cell-tap voltages
+        directly to the TIVA ADC inputs.
+\end{enumerate}
+
+\subsection{Procedure}
+
+\subsubsection{Step 1 --- Cell Pack Assembly}
+\begin{checklistbox}{Cell Pack Assembly Checklist}
+\begin{enumerate}[leftmargin=*]
+  \item[\ding{113}] Insert 8 AA NiMH cells into the battery holder, all in
+        the \emph{same orientation} (observe polarity markings).
+  \item[\ding{113}] Measure voltage of each individual cell with a multimeter.
+        Record in Table~\ref{tab:w1cells}.  All cells should read
+        $> \SI{1.0}{\volt}$.  Replace any low cell.
+  \item[\ding{113}] Measure total pack voltage across the holder terminals.
+        Expected: $> \SI{8.0}{\volt}$.
+  \item[\ding{113}] Label the wires: negative terminal = C0 (GND reference),
+        positive terminal = C8.  Label each intermediate tap C1--C7.
+\end{enumerate}
+\end{checklistbox}
+
+\begin{table}[h!]
+\centering
+\caption{Week 1 --- Cell voltage measurement log.}
+\label{tab:w1cells}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+Cell & Multimeter (V) & ADC Computed (V) & Error (mV) \\
+\midrule
+1 & & & \\
+2 & & & \\
+3 & & & \\
+4 & & & \\
+5 & & & \\
+6 & & & \\
+7 & & & \\
+8 & & & \\
+\midrule
+Pack total & & N/A & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Step 2 --- Voltage Divider Network}
+\begin{checklistbox}{Divider Network Checklist}
+\begin{enumerate}[leftmargin=*]
+  \item[\ding{113}] Construct 9 independent voltage dividers (one per tap,
+        including C0 = GND).  For C0 simply connect it to GND; no divider
+        needed.
+  \item[\ding{113}] Connect the divider outputs to TIVA ADC inputs PE0--PE7
+        (AIN0--AIN7 map to PE0--PE7 on the TM4C1294).
+  \item[\ding{113}] Before connecting the pack: verify each divider with a
+        bench supply set to \SI{12}{\volt} --- the divider output should read
+        $\approx \SI{3.18}{\volt}$.
+\end{enumerate}
+\end{checklistbox}
+
+\subsubsection{Step 3 --- Firmware}
+\begin{enumerate}[leftmargin=*]
+  \item Create a new TivaWare project in Code Composer Studio.  Name it
+        \texttt{bms\_week1}.
+  \item Add the ADC initialisation code from Listing~\ref{lst:adcinit},
+        extended to sample all 8 channels using Sequencer~0 (supports up to
+        8 samples per trigger).
+  \item Implement \texttt{float GetCellVoltage(uint8\_t n)} using
+        Equation~\ref{eq:cellinv}.
+  \item Use \texttt{UARTprintf} (from the TivaWare \texttt{utils/uartstdio}
+        library) to print a comma-separated table of cell voltages every
+        \SI{500}{\milli\second}.
+  \item Flash the firmware and open a terminal at 115\,200\,baud to verify
+        the output.
+\end{enumerate}
+
+\subsubsection{Step 4 --- Verification}
+\begin{enumerate}[leftmargin=*]
+  \item Compare firmware-reported voltages with multimeter readings.
+        Enter results in Table~\ref{tab:w1cells}.
+  \item Error should be $< \SI{20}{\milli\volt}$ for all cells.
+  \item Demonstrate real-time UART output to the TA.
+\end{enumerate}
+
+\subsection{Report Questions}
+\begin{enumerate}[leftmargin=*]
+  \item Plot the measured cell voltages.  Are all cells balanced?
+        Quantify the maximum spread in millivolts.
+  \item Discuss two sources of measurement error inherent in the resistive
+        divider approach compared to the LTC6811-2 approach used in Week~2.
+  \item What is the theoretical maximum current drawn by all 9 dividers
+        from the cell pack?  Is this acceptable for a battery-powered product?
+        Propose an improvement.
+  \item Modify the firmware to detect an under-voltage condition ($< \SI{1.0}{\volt}$)
+        and assert the TIVA \pin{PF0} LED.  Include the code listing in your
+        report.
+\end{enumerate}
+
+
+% ============================================================
+\section{Week 2 --- LTC6811-2 SPI Driver and Cell Stack Monitoring}
+% ============================================================
+\textbf{Duration:} approximately 7.5 hours \quad
+\textbf{Weight:} 25\% of lab grade
+
+\subsection{Objectives}
+By the end of this session students will be able to:
+\begin{enumerate}[leftmargin=*]
+  \item Explain the LTC6811-2 command and data packet structure including
+        PEC-15 cyclic-redundancy check.
+  \item Configure the TIVA SSI0 peripheral in SPI Mode~3 at \SI{1}{\mega\hertz}.
+  \item Implement a complete C driver for the LTC6811-2 from scratch:
+        wake-up, configuration, ADC conversion, and voltage read-back.
+  \item Verify cell voltage readings against Week~1 divider results and
+        multimeter.
+  \item Understand daisy-chain operation for multi-IC stacks.
+\end{enumerate}
+
+\subsection{Background}
+
+\subsubsection{SPI Protocol for the LTC6811-2}
+
+The LTC6811-2 uses SPI Mode~3 (CPOL=1, CPHA=1): clock idles high and data
+is sampled on the falling edge.  The maximum clock rate is \SI{1}{\mega\hertz}.
+
+Each command is two bytes followed by a two-byte PEC-15 code.
+Write commands also append a six-byte data payload plus a two-byte PEC.
+Read commands return six bytes of data plus two bytes of PEC from the device.
+
+\paragraph{Frequently Used Commands}
+\begin{table}[h!]
+\centering
+\caption{LTC6811-2 command codes used in this lab.}
+\label{tab:cmds}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Name} & \textbf{CMD0} & \textbf{CMD1} & \textbf{Description}\\
+\midrule
+WRCFGA & 0x00 & 0x01 & Write Configuration Register Group A \\
+RDCFGA & 0x00 & 0x02 & Read Configuration Register Group A \\
+ADCV   & 0x02 & 0x60 & Start Cell Voltage ADC (all cells, normal) \\
+RDCVA  & 0x00 & 0x04 & Read Cell Voltage Register Group A (C1--C3) \\
+RDCVB  & 0x00 & 0x06 & Read Cell Voltage Register Group B (C4--C6) \\
+RDCVC  & 0x00 & 0x08 & Read Cell Voltage Register Group C (C7--C9) \\
+PLADC  & 0x07 & 0x14 & Poll ADC status \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{PEC-15 Cyclic Redundancy Check}
+
+The PEC-15 uses generator polynomial $x^{15}+x^{14}+x^{10}+x^{8}+x^{7}+
+x^{4}+x^{3}+1$ (0x4599 with implicit leading 1).  A look-up table is used
+for efficient implementation:
+
+\begin{lstlisting}[caption={PEC-15 computation.},label={lst:pec15}]
+#define PEC15_POLY  0x4599u
+static uint16_t pec15_table[256];
+static bool pec15_init_done = false;
+
+static void PEC15_Init(void)
+{
+    for (uint16_t i = 0; i < 256; i++) {
+        uint16_t remainder = (uint16_t)(i << 7);
+        for (uint8_t bit = 8; bit > 0; bit--) {
+            if (remainder & 0x4000u)
+                remainder = (uint16_t)((remainder << 1) ^ PEC15_POLY);
+            else
+                remainder <<= 1;
+        }
+        pec15_table[i] = remainder;
+    }
+    pec15_init_done = true;
+}
+
+uint16_t PEC15_Calc(const uint8_t *data, uint8_t len)
+{
+    if (!pec15_init_done) PEC15_Init();
+    uint16_t remainder = 16u; /* seed = 0x0010 */
+    for (uint8_t i = 0; i < len; i++) {
+        uint16_t address = (uint16_t)(((remainder >> 7) ^ data[i]) & 0xFFu);
+        remainder = (uint16_t)((remainder << 8) ^ pec15_table[address]);
+    }
+    return (uint16_t)(remainder << 1); /* PEC is left-shifted by 1 */
+}
+\end{lstlisting}
+
+\subsubsection{SPI (SSI0) Initialisation on TIVA}
+
+\begin{lstlisting}[caption={SSI0 initialisation for LTC6811-2.},label={lst:ssiinit}]
+#include "driverlib/ssi.h"
+
+#define LTC_CS_PORT     GPIO_PORTD_BASE
+#define LTC_CS_PIN      GPIO_PIN_6   /* PD6 used as software CS */
+#define LTC_SPI_BASE    SSI0_BASE
+#define LTC_SPI_CLOCK   1000000u     /* 1 MHz */
+
+void LTC6811_SPI_Init(uint32_t sysClk)
+{
+    /* Enable clocks */
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_SSI0);
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_GPIOA);
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_GPIOD);
+    while(!SysCtlPeripheralReady(SYSCTL_PERIPH_SSI0)) {}
+
+    /* PA2=CLK, PA4=RX(MISO), PA5=TX(MOSI) */
+    GPIOPinConfigure(GPIO_PA2_SSI0CLK);
+    GPIOPinConfigure(GPIO_PA4_SSI0XDAT0); /* MOSI on SSI0XDAT0 */
+    GPIOPinConfigure(GPIO_PA5_SSI0XDAT1); /* MISO on SSI0XDAT1 */
+    GPIOPinTypeSSI(GPIO_PORTA_BASE, GPIO_PIN_2|GPIO_PIN_4|GPIO_PIN_5);
+
+    /* PD6 as software CS, initialise HIGH (de-asserted) */
+    GPIOPinTypeGPIOOutput(LTC_CS_PORT, LTC_CS_PIN);
+    GPIOPinWrite(LTC_CS_PORT, LTC_CS_PIN, LTC_CS_PIN);
+
+    /* SPI Mode 3: CPOL=1, CPHA=1, 8-bit, master */
+    SSIConfigSetExpClk(LTC_SPI_BASE, sysClk, SSI_FRF_MOTO_MODE_3,
+                       SSI_MODE_MASTER, LTC_SPI_CLOCK, 8);
+    SSIEnable(LTC_SPI_BASE);
+
+    /* Flush RX FIFO */
+    uint32_t dummy;
+    while(SSIDataGetNonBlocking(LTC_SPI_BASE, &dummy)) {}
+}
+
+static void SPI_Tx(const uint8_t *buf, uint8_t len)
+{
+    uint32_t dummy;
+    for (uint8_t i = 0; i < len; i++) {
+        SSIDataPut(LTC_SPI_BASE, buf[i]);
+        SSIDataGet(LTC_SPI_BASE, &dummy);
+    }
+}
+
+static void SPI_RxTx(uint8_t *rx, uint8_t len)
+{
+    for (uint8_t i = 0; i < len; i++) {
+        SSIDataPut(LTC_SPI_BASE, 0xFF); /* dummy TX */
+        uint32_t val;
+        SSIDataGet(LTC_SPI_BASE, &val);
+        rx[i] = (uint8_t)val;
+    }
+}
+\end{lstlisting}
+
+\subsection{Pre-Lab Questions}
+\begin{enumerate}[leftmargin=*]
+  \item Draw the bit-level timing diagram for a 4-byte SPI Mode~3
+        transaction.  Mark CPOL, CPHA, CS\#, SCLK, MOSI, and MISO.
+  \item Calculate the PEC-15 value for the two-byte command \texttt{0x00, 0x01}
+        (WRCFGA) using the algorithm in Listing~\ref{lst:pec15}.  The correct
+        answer is \texttt{0x3D6E}.
+  \item The \texttt{ADCV} command result for a cell at exactly \SI{1.200}{\volt}
+        would be what 16-bit register value?  (Hint: cell register value $= V
+        \times 10000$; units are \SI{100}{\micro\volt}.)
+  \item List three reasons why the LTC6811-2 gives more accurate cell
+        voltage readings than the Week~1 resistive divider approach.
+\end{enumerate}
+
+\subsection{Wiring the LTC6811-2}
+
+\begin{table}[h!]
+\centering
+\caption{LTC6811-2 (44-TSSOP) to TIVA connection table.}
+\label{tab:ltcwiring}
+\begin{tabular}{@{}lllp{4.5cm}@{}}
+\toprule
+\textbf{LTC6811 Pin} & \textbf{Name} & \textbf{TIVA Pin} & \textbf{Notes} \\
+\midrule
+1   & V$^-$  (C0$-$) & GND & Connect to pack negative terminal \\
+2--9 & C1$-$--C8$+$ & --- & Cell tap wires from battery holder \\
+10  & V$^+$  (C8$+$) & --- & Pack positive (+\SI{9.6}{\volt}); decouple with \SI{100}{\nano\farad} \\
+20  & SDO (MISO) & PA5 & Tri-stated when CS\# high \\
+21  & SDI (MOSI) & PA4 & \\
+22  & SCK & PA2 & \\
+23  & CS\# & PD6 & Software CS, active low \\
+24  & REFON / REFUP & VCC & Tie to \SI{3.3}{\volt} through \SI{10}{\kilo\ohm} \\
+25  & GPIO & --- & Tie to VCC via \SI{10}{\kilo\ohm} \\
+26--33 & S1--S8 & --- & Balancing FET drive; connect to cell-level N-FETs \\
+34  & VREG & --- & Decouple: \SI{10}{\micro\farad} + \SI{100}{\nano\farad} to V$^-$ \\
+44  & VCC & --- & \SI{3.0}{\volt}--\SI{5.5}{\volt}; power from pack via regulator \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{LTC6811-2 Driver Implementation}
+
+\begin{lstlisting}[caption={LTC6811-2 full driver (ltc6811.c).},label={lst:ltcdriver}]
+/* ---------- ltc6811.h (abbreviated) ------------------------------------ */
+#define LTC_NUM_CELLS   8
+#define LTC_VREG_FACTOR 0.0001f  /* 100 uV per LSB */
+typedef struct { float voltage[LTC_NUM_CELLS]; } LTC_CellData_t;
+
+/* ---------- ltc6811.c -------------------------------------------------- */
+#include "ltc6811.h"
+#include <string.h>
+
+/* Assertion macros ------------------------------------------- */
+#define CS_LOW()   GPIOPinWrite(LTC_CS_PORT, LTC_CS_PIN, 0)
+#define CS_HIGH()  GPIOPinWrite(LTC_CS_PORT, LTC_CS_PIN, LTC_CS_PIN)
+#define DELAY_US(n) SysCtlDelay((SystemCoreClock / 3000000u) * (n))
+
+/* Wake LTC6811 from SLEEP state ------------------------------- */
+void LTC6811_Wake(void)
+{
+    CS_LOW();
+    DELAY_US(400);   /* hold CS# low >= 300 us */
+    CS_HIGH();
+    DELAY_US(10);
+}
+
+/* Send a 2-byte command with its PEC -------------------------- */
+static void LTC6811_SendCmd(uint8_t cmd0, uint8_t cmd1)
+{
+    uint8_t pkt[4];
+    pkt[0] = cmd0; pkt[1] = cmd1;
+    uint16_t pec = PEC15_Calc(pkt, 2);
+    pkt[2] = (uint8_t)(pec >> 8);
+    pkt[3] = (uint8_t)(pec & 0xFF);
+    CS_LOW();
+    SPI_Tx(pkt, 4);
+    CS_HIGH();
+}
+
+/* Write Configuration Register Group A ----------------------- */
+void LTC6811_WriteConfig(bool refon, uint16_t vuv, uint16_t vov,
+                         uint8_t dcc, uint8_t dcto)
+{
+    /* CFGRA bytes 0-5 */
+    uint8_t cfg[6] = {0};
+    cfg[0] = (uint8_t)((refon ? 0x04u : 0u) | (dcto & 0x0Fu));
+    cfg[1] = (uint8_t)(vuv & 0xFFu);
+    cfg[2] = (uint8_t)(((vuv >> 8) & 0x0Fu) | ((vov & 0x0Fu) << 4));
+    cfg[3] = (uint8_t)(vov >> 4);
+    cfg[4] = (uint8_t)(dcc & 0xFFu);
+    cfg[5] = (uint8_t)((dcc >> 8) & 0x0Fu);
+
+    uint16_t pec = PEC15_Calc(cfg, 6);
+    uint8_t cmd_pec[4] = {0x00, 0x01, 0, 0};
+    uint16_t cpec = PEC15_Calc(cmd_pec, 2);
+    cmd_pec[2] = (uint8_t)(cpec >> 8);
+    cmd_pec[3] = (uint8_t)(cpec & 0xFF);
+
+    uint8_t payload[8];
+    memcpy(payload, cfg, 6);
+    payload[6] = (uint8_t)(pec >> 8);
+    payload[7] = (uint8_t)(pec & 0xFF);
+
+    CS_LOW();
+    SPI_Tx(cmd_pec, 4);
+    SPI_Tx(payload, 8);
+    CS_HIGH();
+}
+
+/* Start all-cell ADC conversion (normal mode) ----------------- */
+void LTC6811_StartCellADC(void)
+{
+    LTC6811_SendCmd(0x02, 0x60);  /* ADCV, MD=normal, CH=all */
+}
+
+/* Read one 6-byte cell voltage register group, verify PEC ----- */
+/* Returns true on success, false on PEC error               */
+static bool LTC6811_ReadCVGroup(uint8_t cmd1, uint16_t out[3])
+{
+    uint8_t cmd[4];
+    cmd[0] = 0x00; cmd[1] = cmd1;
+    uint16_t cpec = PEC15_Calc(cmd, 2);
+    cmd[2] = (uint8_t)(cpec >> 8);
+    cmd[3] = (uint8_t)(cpec & 0xFF);
+
+    uint8_t rx[8];
+    CS_LOW();
+    SPI_Tx(cmd, 4);
+    SPI_RxTx(rx, 8);
+    CS_HIGH();
+
+    /* Verify PEC on the 6 data bytes */
+    uint16_t expected = PEC15_Calc(rx, 6);
+    uint16_t received = (uint16_t)((rx[6] << 8) | rx[7]);
+    if (expected != received) return false;
+
+    out[0] = (uint16_t)(rx[0] | (rx[1] << 8));
+    out[1] = (uint16_t)(rx[2] | (rx[3] << 8));
+    out[2] = (uint16_t)(rx[4] | (rx[5] << 8));
+    return true;
+}
+
+/* Read all 8 cell voltages and convert to volts --------------- */
+bool LTC6811_ReadCellVoltages(LTC_CellData_t *data)
+{
+    uint16_t raw[3];
+    bool ok = true;
+
+    /* Group A: cells 1-3 */
+    if (!LTC6811_ReadCVGroup(0x04, raw)) return false;
+    data->voltage[0] = raw[0] * LTC_VREG_FACTOR;
+    data->voltage[1] = raw[1] * LTC_VREG_FACTOR;
+    data->voltage[2] = raw[2] * LTC_VREG_FACTOR;
+
+    /* Group B: cells 4-6 */
+    if (!LTC6811_ReadCVGroup(0x06, raw)) return false;
+    data->voltage[3] = raw[0] * LTC_VREG_FACTOR;
+    data->voltage[4] = raw[1] * LTC_VREG_FACTOR;
+    data->voltage[5] = raw[2] * LTC_VREG_FACTOR;
+
+    /* Group C: cells 7-8 (raw[2] unused) */
+    if (!LTC6811_ReadCVGroup(0x08, raw)) return false;
+    data->voltage[6] = raw[0] * LTC_VREG_FACTOR;
+    data->voltage[7] = raw[1] * LTC_VREG_FACTOR;
+
+    return ok;
+}
+\end{lstlisting}
+
+\subsection{Procedure}
+
+\begin{checklistbox}{Week 2 Procedure Checklist}
+\begin{enumerate}[leftmargin=*]
+  \item[\ding{113}] Wire LTC6811-2 per Table~\ref{tab:ltcwiring}.  Use a breakout
+        board or solder to the TSSOP footprint on the provided adapter PCB.
+  \item[\ding{113}] Power the LTC6811-2 from a \SI{5}{\volt} supply; confirm
+        VREG pin is stable with oscilloscope or multimeter.
+  \item[\ding{113}] Create project \texttt{bms\_week2}; add all driver files.
+  \item[\ding{113}] Implement PEC-15 (Listing~\ref{lst:pec15}) and test with
+        the known vector: input \texttt{\{0x00,0x01\}}, expected PEC
+        \texttt{0x3D6E}.
+  \item[\ding{113}] Call the wake-up sequence and write the default
+        configuration; verify with \texttt{RDCFGA}.
+  \item[\ding{113}] Run a full read-back loop: wake, ADCV, wait
+        $\geq\SI{2.4}{\milli\second}$, read groups A/B/C.
+  \item[\ding{113}] Compare against Week~1 ADC values; error $<
+        \SI{5}{\milli\volt}$.
+  \item[\ding{113}] Demonstrate live cell voltages over UART to TA.
+\end{enumerate}
+\end{checklistbox}
+
+\subsection{Report Questions}
+\begin{enumerate}[leftmargin=*]
+  \item Explain the role of the PEC in the LTC6811-2 protocol.  What happens
+        if a single bit error occurs on the SPI bus?
+  \item Measure the SPI bus waveform with an oscilloscope or logic analyser.
+        Verify the clock frequency, polarity, and phase.  Include a screenshot.
+  \item The LTC6811-2 datasheet states a maximum of 2.335\,ms for a normal-mode
+        all-cell conversion.  Measure the actual time from \texttt{ADCV} command
+        to valid data using the PLADC polling method.  What did you find?
+  \item Extend the driver to support a second daisy-chained LTC6811-2 (12
+        additional cells).  Describe the required changes to the command/data
+        sequence.
+\end{enumerate}
+
+
+% ============================================================
+\section{Week 3 --- Current Sensing, Protection Circuit, and BMS State Machine}
+% ============================================================
+\textbf{Duration:} approximately 7.5 hours \quad
+\textbf{Weight:} 25\% of lab grade
+
+\subsection{Objectives}
+By the end of this session students will be able to:
+\begin{enumerate}[leftmargin=*]
+  \item Wire and calibrate the \ic{INA226} current and power monitor over
+        I$^2$C.
+  \item Assemble the MOSFET protection switch with gate driver and relay.
+  \item Implement a BMS protection state machine in C with OVP, UVP, OCP,
+        and OTP fault detection and recovery.
+  \item Measure protection reaction time using an oscilloscope.
+\end{enumerate}
+
+\subsection{Background}
+
+\subsubsection{INA226 Current Measurement}
+
+The INA226 simultaneously measures the differential voltage across the shunt
+($V_{shunt}$) and the voltage on the bus side of the shunt ($V_{bus}$):
+\begin{align}
+  I_{pack} &= \frac{V_{shunt}}{R_{shunt}} \label{eq:current}\\
+  P_{pack} &= V_{bus} \times I_{pack} \label{eq:power}
+\end{align}
+
+The calibration register scales the internal current register:
+\begin{equation}
+  \text{Cal} = \left\lfloor \frac{0.00512}{I_{LSB} \times R_{shunt}} \right\rfloor
+  = \left\lfloor \frac{0.00512}{0.001 \times 0.010} \right\rfloor = 512
+  \label{eq:cal}
+\end{equation}
+
+\subsubsection{I$^2$C Driver for INA226}
+
+\begin{lstlisting}[caption={INA226 I$^2$C driver (ina226.c).},label={lst:ina226}]
+#include <stdint.h>
+#include <stdbool.h>
+#include "inc/hw_memmap.h"
+#include "driverlib/i2c.h"
+#include "driverlib/gpio.h"
+#include "driverlib/pin_map.h"
+#include "driverlib/sysctl.h"
+
+#define INA226_ADDR   0x40u          /* A0=A1=GND */
+#define INA226_I2C    I2C0_BASE
+
+/* Register addresses */
+#define INA226_REG_CONFIG   0x00u
+#define INA226_REG_SHUNT    0x01u
+#define INA226_REG_BUS      0x02u
+#define INA226_REG_CURRENT  0x04u
+#define INA226_REG_CAL      0x05u
+
+/* Configuration: 128 averages, 1.1ms bus + shunt conversion time */
+#define INA226_CONFIG_VAL   0x4127u
+#define INA226_CAL_VAL      512u     /* I_LSB=1mA, R_shunt=10 mohm */
+
+void INA226_Init(uint32_t sysClk)
+{
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_I2C0);
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_GPIOB);
+    while(!SysCtlPeripheralReady(SYSCTL_PERIPH_I2C0)) {}
+
+    /* PB2=SCL, PB3=SDA */
+    GPIOPinConfigure(GPIO_PB2_I2C0SCL);
+    GPIOPinConfigure(GPIO_PB3_I2C0SDA);
+    GPIOPinTypeI2CSCL(GPIO_PORTB_BASE, GPIO_PIN_2);
+    GPIOPinTypeI2C(GPIO_PORTB_BASE, GPIO_PIN_3);
+
+    I2CMasterInitExpClk(INA226_I2C, sysClk, false); /* 100 kHz */
+    I2CMasterEnable(INA226_I2C);
+
+    INA226_WriteReg(INA226_REG_CONFIG, INA226_CONFIG_VAL);
+    INA226_WriteReg(INA226_REG_CAL,    INA226_CAL_VAL);
+}
+
+void INA226_WriteReg(uint8_t reg, uint16_t value)
+{
+    I2CMasterSlaveAddrSet(INA226_I2C, INA226_ADDR, false);
+    I2CMasterDataPut(INA226_I2C, reg);
+    I2CMasterControl(INA226_I2C, I2C_MASTER_CMD_BURST_SEND_START);
+    while(I2CMasterBusy(INA226_I2C)) {}
+
+    I2CMasterDataPut(INA226_I2C, (uint8_t)(value >> 8));
+    I2CMasterControl(INA226_I2C, I2C_MASTER_CMD_BURST_SEND_CONT);
+    while(I2CMasterBusy(INA226_I2C)) {}
+
+    I2CMasterDataPut(INA226_I2C, (uint8_t)(value & 0xFF));
+    I2CMasterControl(INA226_I2C, I2C_MASTER_CMD_BURST_SEND_FINISH);
+    while(I2CMasterBusy(INA226_I2C)) {}
+}
+
+int16_t INA226_ReadReg(uint8_t reg)
+{
+    /* Point to register */
+    I2CMasterSlaveAddrSet(INA226_I2C, INA226_ADDR, false);
+    I2CMasterDataPut(INA226_I2C, reg);
+    I2CMasterControl(INA226_I2C, I2C_MASTER_CMD_SINGLE_SEND);
+    while(I2CMasterBusy(INA226_I2C)) {}
+
+    /* Read 2 bytes */
+    I2CMasterSlaveAddrSet(INA226_I2C, INA226_ADDR, true);
+    I2CMasterControl(INA226_I2C, I2C_MASTER_CMD_BURST_RECEIVE_START);
+    while(I2CMasterBusy(INA226_I2C)) {}
+    uint16_t msb = I2CMasterDataGet(INA226_I2C);
+
+    I2CMasterControl(INA226_I2C, I2C_MASTER_CMD_BURST_RECEIVE_FINISH);
+    while(I2CMasterBusy(INA226_I2C)) {}
+    uint16_t lsb = I2CMasterDataGet(INA226_I2C);
+
+    return (int16_t)((msb << 8) | lsb);
+}
+
+/* Returns pack current in milliamps */
+float INA226_GetCurrentmA(void)
+{
+    int16_t raw = INA226_ReadReg(INA226_REG_CURRENT);
+    return (float)raw; /* 1 mA per LSB with Cal=512 */
+}
+
+/* Returns bus voltage in millivolts */
+float INA226_GetBusVoltage_mV(void)
+{
+    int16_t raw = INA226_ReadReg(INA226_REG_BUS);
+    return (float)raw * 1.25f; /* 1.25 mV per LSB */
+}
+\end{lstlisting}
+
+\subsubsection{Protection Thresholds for NiMH 8S Pack}
+
+\begin{table}[h!]
+\centering
+\caption{BMS protection thresholds for 8S NiMH.}
+\label{tab:thresholds}
+\begin{tabular}{@{}lllp{4cm}@{}}
+\toprule
+\textbf{Fault} & \textbf{Threshold} & \textbf{Hysteresis} & \textbf{Action} \\
+\midrule
+Over-Voltage  (OVP) & \SI{1.45}{\volt/cell} & \SI{50}{\milli\volt} &
+  Open FET + relay; FAULT state \\
+Under-Voltage (UVP) & \SI{1.00}{\volt/cell} & \SI{50}{\milli\volt} &
+  Open FET + relay; FAULT state \\
+Over-Current  (OCP) & \SI{2000}{\milli\ampere} & \SI{200}{\milli\ampere} &
+  Open FET + relay; FAULT state \\
+Over-Temperature (OTP) & \SI{45}{\celsius} & \SI{5}{\celsius} &
+  Open FET + relay; FAULT state \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Gate Driver and Relay Drive Circuit}
+
+\begin{lstlisting}[caption={Protection output initialisation and control (bms\_prot.c).},
+                   label={lst:protinit}]
+#define DISCH_FET_PORT  GPIO_PORTD_BASE
+#define DISCH_FET_PIN   GPIO_PIN_0   /* PD0 -> UCC27517 IN -> N-FET gate */
+#define RELAY_PORT      GPIO_PORTD_BASE
+#define RELAY_PIN       GPIO_PIN_2   /* PD2 -> BC547 base -> relay coil */
+
+typedef enum { PROT_CONNECTED, PROT_DISCONNECTED } ProtState_t;
+
+void Protection_Init(void)
+{
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_GPIOD);
+    GPIOPinTypeGPIOOutput(DISCH_FET_PORT, DISCH_FET_PIN | RELAY_PIN);
+    /* Start disconnected for safety */
+    GPIOPinWrite(DISCH_FET_PORT, DISCH_FET_PIN | RELAY_PIN, 0);
+}
+
+void Protection_Connect(void)
+{
+    /* Relay first (slower), then FET */
+    GPIOPinWrite(RELAY_PORT, RELAY_PIN, RELAY_PIN);
+    SysCtlDelay(SystemCoreClock / 50);   /* 20 ms relay pickup */
+    GPIOPinWrite(DISCH_FET_PORT, DISCH_FET_PIN, DISCH_FET_PIN);
+}
+
+void Protection_Disconnect(void)
+{
+    /* FET first (fast), then relay (backup) */
+    GPIOPinWrite(DISCH_FET_PORT, DISCH_FET_PIN, 0);
+    SysCtlDelay(SystemCoreClock / 1000); /* 1 ms */
+    GPIOPinWrite(RELAY_PORT, RELAY_PIN, 0);
+}
+\end{lstlisting}
+
+\subsubsection{BMS State Machine Implementation}
+
+\begin{lstlisting}[caption={BMS protection state machine (bms.c).},label={lst:bsm}]
+#include "bms.h"
+#include "ltc6811.h"
+#include "ina226.h"
+#include "bms_prot.h"
+
+/* Thresholds */
+#define OVP_V      1.45f   /* volts per cell */
+#define UVP_V      1.00f   /* volts per cell */
+#define OCP_MA     2000.0f /* milliamps */
+#define OTP_C      45.0f   /* celsius */
+#define HYS_V      0.05f
+#define HYS_MA     200.0f
+#define HYS_C      5.0f
+
+typedef enum {
+    BMS_INIT, BMS_IDLE, BMS_CHARGING, BMS_DISCHARGING,
+    BMS_BALANCING, BMS_FAULT
+} BMS_State_t;
+
+static BMS_State_t g_state = BMS_INIT;
+static uint8_t     g_fault_code = 0;
+
+#define FAULT_OVP  0x01u
+#define FAULT_UVP  0x02u
+#define FAULT_OCP  0x04u
+#define FAULT_OTP  0x08u
+
+BMS_State_t BMS_GetState(void) { return g_state; }
+uint8_t     BMS_GetFault(void) { return g_fault_code; }
+
+static bool CheckFaults(const LTC_CellData_t *cells, float current_mA,
+                        float temp_C)
+{
+    g_fault_code = 0;
+    for (uint8_t i = 0; i < LTC_NUM_CELLS; i++) {
+        if (cells->voltage[i] > OVP_V) g_fault_code |= FAULT_OVP;
+        if (cells->voltage[i] < UVP_V) g_fault_code |= FAULT_UVP;
+    }
+    if (current_mA > OCP_MA)  g_fault_code |= FAULT_OCP;
+    if (temp_C    > OTP_C)    g_fault_code |= FAULT_OTP;
+    return (g_fault_code != 0);
+}
+
+void BMS_Tick(void)
+{
+    LTC_CellData_t cells;
+    LTC6811_Wake();
+    LTC6811_StartCellADC();
+    SysCtlDelay(SystemCoreClock / 400); /* 2.5 ms */
+    if (!LTC6811_ReadCellVoltages(&cells)) return; /* PEC error */
+
+    float current = INA226_GetCurrentmA();
+    float temp    = NTC_GetTemperature_C(0); /* implement per Week 3 */
+
+    switch (g_state) {
+    case BMS_INIT:
+        Protection_Init();
+        g_state = BMS_IDLE;
+        break;
+
+    case BMS_IDLE:
+    case BMS_CHARGING:
+    case BMS_DISCHARGING:
+    case BMS_BALANCING:
+        if (CheckFaults(&cells, current, temp)) {
+            Protection_Disconnect();
+            g_state = BMS_FAULT;
+        }
+        break;
+
+    case BMS_FAULT:
+        /* Stay in FAULT until explicit reset */
+        Protection_Disconnect();
+        break;
+    }
+}
+
+void BMS_Reset(void)
+{
+    g_fault_code = 0;
+    g_state      = BMS_INIT;
+}
+\end{lstlisting}
+
+\subsection{Pre-Lab Questions}
+\begin{enumerate}[leftmargin=*]
+  \item With $R_{shunt} = \SI{10}{\milli\ohm}$ and $I_{LSB} = \SI{1}{\milli\ampere}$,
+        compute the INA226 calibration register value using
+        Equation~\ref{eq:cal}.  Show your working.
+  \item What gate voltage does the UCC27517 output when its input is driven
+        high by a \SI{3.3}{\volt} TIVA GPIO?  (Refer to the UCC27517 datasheet.)
+  \item The relay coil draws \SI{30}{\milli\ampere} at \SI{12}{\volt}.
+        Why can the TIVA GPIO not drive it directly?  What is the role of the
+        BC547?
+  \item Draw the truth table for the protection circuit: given \{FET,
+        Relay\} = \{OFF/ON\} and current flow direction, what are the possible
+        pack states?
+\end{enumerate}
+
+\subsection{Procedure}
+\begin{checklistbox}{Week 3 Procedure Checklist}
+\begin{enumerate}[leftmargin=*]
+  \item[\ding{113}] Assemble the shunt + INA226 circuit.  Verify
+        \texttt{0x40} appears on I$^2$C bus using an I$^2$C scanner sketch.
+  \item[\ding{113}] Calibrate: write Cal = 512.  Read shunt voltage with
+        a known current from a bench supply; verify current register.
+  \item[\ding{113}] Assemble the IRF7319 + UCC27517 gate-driver circuit.
+        Test FET switching with a \SI{1}{\kilo\hertz} PWM signal from TIVA.
+  \item[\ding{113}] Wire the BC547 relay driver.  Confirm relay actuation
+        with an oscilloscope trigger on \pin{PD2}.
+  \item[\ding{113}] Integrate the protection state machine.  Deliberately
+        trigger each fault condition and verify the response:
+        \begin{itemize}
+          \item OVP: substitute a bench supply at \SI{1.5}{\volt} for one cell.
+          \item UVP: use a partially discharged cell below \SI{1.0}{\volt}.
+          \item OCP: place a \SI{5}{\ohm} load (short into load terminals).
+          \item OTP: warm an NTC thermistor with a soldering iron tip
+                (never touch cells with heat).
+        \end{itemize}
+  \item[\ding{113}] Measure protection reaction time (GPIO assertion to FET
+        turn-off) with an oscilloscope.  Record result.
+  \item[\ding{113}] Demonstrate to TA: normal operation and all four faults.
+\end{enumerate}
+\end{checklistbox}
+
+\subsection{Report Questions}
+\begin{enumerate}[leftmargin=*]
+  \item What is the minimum protection reaction time you measured?  Identify
+        the dominant delay component (firmware loop latency, gate driver
+        propagation, relay pick-up time).
+  \item Why is hysteresis needed in the protection thresholds?  What would
+        happen without it when a cell is exactly at the OVP threshold?
+  \item Propose a method to distinguish charge overcurrent from discharge
+        overcurrent using the INA226 current sign.  Write the pseudocode.
+  \item Calculate the power dissipated in the shunt resistor at the maximum
+        continuous current rating (\SI{2}{\ampere}).  Is a \SI{1}{\watt} rated
+        resistor adequate?
+\end{enumerate}
+
+
+% ============================================================
+\section{Week 4 --- Cell Balancing, State of Charge, CAN Telemetry, and Full
+  System Integration}
+% ============================================================
+\textbf{Duration:} approximately 7.5 hours \quad
+\textbf{Weight:} 30\% of lab grade
+
+\subsection{Objectives}
+By the end of this session students will be able to:
+\begin{enumerate}[leftmargin=*]
+  \item Implement passive cell balancing using the LTC6811-2 DCC bits.
+  \item Estimate state-of-charge (SoC) by coulomb counting with the
+        INA226 current integrator.
+  \item Configure the TIVA CAN0 controller and SN65HVD230 transceiver for
+        500\,kbit/s bus operation.
+  \item Broadcast BMS telemetry frames over CAN at 100\,ms intervals.
+  \item Demonstrate a complete, fully-integrated BMS system to the TA.
+\end{enumerate}
+
+\subsection{Background}
+
+\subsubsection{Passive Cell Balancing}
+
+In passive balancing, energy is bled from cells above the target voltage
+through resistors connected to the Sn pins of the LTC6811-2.
+The discharge timer (DCTO) controls how long each cell bleeds.
+
+\begin{lstlisting}[caption={Passive balancing via LTC6811-2 DCC bits (bms\_bal.c).},
+                   label={lst:balance}]
+#define BAL_TARGET_V   1.20f   /* target voltage, volts */
+#define BAL_HYST_V     0.005f  /* 5 mV hysteresis */
+
+/* Returns DCC bitmask: bit n set = cell n+1 balancing active */
+uint16_t BMS_BalanceMask(const LTC_CellData_t *cells)
+{
+    /* Find the minimum cell voltage */
+    float vmin = cells->voltage[0];
+    for (uint8_t i = 1; i < LTC_NUM_CELLS; i++)
+        if (cells->voltage[i] < vmin) vmin = cells->voltage[i];
+
+    uint16_t dcc = 0;
+    for (uint8_t i = 0; i < LTC_NUM_CELLS; i++) {
+        /* Bleed cell if it is more than hysteresis above minimum */
+        if (cells->voltage[i] > (vmin + BAL_HYST_V))
+            dcc |= (uint16_t)(1u << i);
+    }
+    return dcc;
+}
+
+void BMS_ApplyBalancing(const LTC_CellData_t *cells)
+{
+    uint16_t dcc = BMS_BalanceMask(cells);
+    /* OVP threshold for config: 1.45 V -> reg = (uint16_t)(1.45/16e-4)-1 */
+    uint16_t vov = (uint16_t)(1.45f / 16e-4f) - 1u;
+    uint16_t vuv = (uint16_t)(1.00f / 16e-4f) - 1u;
+    /* DCTO = 0b0010 => ~1 s balance period */
+    LTC6811_WriteConfig(true, vuv, vov, dcc, 0x02u);
+}
+\end{lstlisting}
+
+\subsubsection{Coulomb-Counting State of Charge}
+
+\begin{equation}
+  \text{SoC}(t) = \text{SoC}_0 + \frac{1}{Q_{nom}} \int_{t_0}^{t} I(\tau)\,d\tau
+  \label{eq:soc}
+\end{equation}
+
+where $Q_{nom} = \SI{2500}{\milli\ampere\hour}$ for the AA NiMH cells used.
+In discrete time with sample interval $\Delta t = \SI{100}{\milli\second}$:
+
+\begin{equation}
+  \text{SoC}[k] = \text{SoC}[k-1] + \frac{I[k] \cdot \Delta t}{Q_{nom} \cdot 3600}
+  \label{eq:socdiscrete}
+\end{equation}
+
+\begin{lstlisting}[caption={Coulomb-counting SoC (bms\_soc.c).},label={lst:soc}]
+#define Q_NOM_MAH   2500.0f        /* mAh */
+#define DT_S        0.1f           /* 100 ms sample interval */
+#define SOC_INIT    0.80f          /* assume 80% if no memory */
+
+static float g_soc = SOC_INIT;
+
+float SOC_GetPercent(void) { return g_soc * 100.0f; }
+
+void SOC_Update(float current_mA)
+{
+    /* current_mA: positive = discharge, negative = charge */
+    float delta = (current_mA * DT_S) / (Q_NOM_MAH * 3600.0f);
+    g_soc -= delta;  /* discharge reduces SoC */
+    if (g_soc > 1.0f) g_soc = 1.0f;
+    if (g_soc < 0.0f) g_soc = 0.0f;
+}
+
+void SOC_Reset(float initial)
+{
+    g_soc = initial;
+}
+\end{lstlisting}
+
+\begin{notebox}
+  Coulomb counting accumulates integration error over time.  A more
+  accurate SoC estimate combines coulomb counting with an open-circuit
+  voltage (OCV) lookup table or a Kalman filter.  The OCV method requires
+  the cells to rest for at least 30 minutes with no current flow.
+  Implementing the Kalman filter is suggested as a bonus exercise.
+\end{notebox}
+
+\subsubsection{CAN Bus Telemetry}
+
+The TIVA CAN0 peripheral is connected to the \ic{SN65HVD230} transceiver.
+The bus speed is \SI{500}{\kilo bit\per\second}.
+
+\paragraph{CAN Message Format (this lab)}
+\begin{table}[h!]
+\centering
+\caption{CAN telemetry message layout.}
+\label{tab:canmsgs}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{CAN ID} & \textbf{DLC} & \textbf{Payload} & \textbf{Period} \\
+\midrule
+0x100 & 8 & Cell voltages 1--4 (uint16, \SI{0.1}{\milli\volt} LSB) & 100\,ms \\
+0x101 & 8 & Cell voltages 5--8 (uint16, \SI{0.1}{\milli\volt} LSB) & 100\,ms \\
+0x102 & 8 & Pack current (int16, 1\,mA LSB), bus voltage (uint16,
+            1.25\,mV LSB), SoC (uint8, 1\% LSB), fault code (uint8) & 100\,ms \\
+0x103 & 4 & Temperature ch0--ch3 (int8, 1$^\circ$C LSB each) & 500\,ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{lstlisting}[caption={CAN0 initialisation and transmit (can\_telemetry.c).},
+                   label={lst:can}]
+#include "driverlib/can.h"
+
+#define CAN_BITRATE     500000u
+
+void CAN_Init(uint32_t sysClk)
+{
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_CAN0);
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_GPIOE);
+    while(!SysCtlPeripheralReady(SYSCTL_PERIPH_CAN0)) {}
+
+    /* PE4=CAN0RX, PE5=CAN0TX */
+    GPIOPinConfigure(GPIO_PE4_CAN0RX);
+    GPIOPinConfigure(GPIO_PE5_CAN0TX);
+    GPIOPinTypeCAN(GPIO_PORTE_BASE, GPIO_PIN_4 | GPIO_PIN_5);
+
+    CANInit(CAN0_BASE);
+    CANBitRateSet(CAN0_BASE, sysClk, CAN_BITRATE);
+    CANEnable(CAN0_BASE);
+
+    /* Configure Tx message object 1 (will be reused for all frames) */
+    tCANMsgObject msg;
+    msg.ui32Flags    = 0;
+    msg.ui32MsgIDMask= 0;
+    CANMessageSet(CAN0_BASE, 1, &msg, MSG_OBJ_TYPE_TX);
+}
+
+static void CAN_SendFrame(uint32_t id, const uint8_t *data, uint8_t len)
+{
+    tCANMsgObject msg;
+    msg.ui32MsgID    = id;
+    msg.ui32MsgIDMask= 0;
+    msg.ui32Flags    = 0;
+    msg.ui32MsgLen   = len;
+    msg.pui8MsgData  = (uint8_t *)data;
+    CANMessageSet(CAN0_BASE, 1, &msg, MSG_OBJ_TYPE_TX);
+}
+
+void CAN_SendTelemetry(const LTC_CellData_t *cells,
+                       float current_mA, float bus_mV,
+                       float soc_pct, uint8_t fault)
+{
+    uint8_t buf[8];
+
+    /* Frame 0x100: cells 1-4 */
+    for (uint8_t i = 0; i < 4; i++) {
+        uint16_t v = (uint16_t)(cells->voltage[i] * 10000.0f);
+        buf[i*2]   = (uint8_t)(v >> 8);
+        buf[i*2+1] = (uint8_t)(v & 0xFF);
+    }
+    CAN_SendFrame(0x100, buf, 8);
+
+    /* Frame 0x101: cells 5-8 */
+    for (uint8_t i = 0; i < 4; i++) {
+        uint16_t v = (uint16_t)(cells->voltage[i+4] * 10000.0f);
+        buf[i*2]   = (uint8_t)(v >> 8);
+        buf[i*2+1] = (uint8_t)(v & 0xFF);
+    }
+    CAN_SendFrame(0x101, buf, 8);
+
+    /* Frame 0x102: current, voltage, SoC, fault */
+    int16_t  ci = (int16_t)current_mA;
+    uint16_t bv = (uint16_t)(bus_mV / 1.25f);
+    buf[0] = (uint8_t)(ci >> 8);    buf[1] = (uint8_t)(ci & 0xFF);
+    buf[2] = (uint8_t)(bv >> 8);    buf[3] = (uint8_t)(bv & 0xFF);
+    buf[4] = (uint8_t)soc_pct;
+    buf[5] = fault;
+    buf[6] = 0; buf[7] = 0;
+    CAN_SendFrame(0x102, buf, 8);
+}
+\end{lstlisting}
+
+\subsection{Pre-Lab Questions}
+\begin{enumerate}[leftmargin=*]
+  \item Explain why passive balancing wastes energy compared to active
+        balancing.  Under what conditions is passive balancing acceptable?
+  \item Calculate the balancing current through a \SI{100}{\ohm} external
+        balancing resistor when a cell is at \SI{1.40}{\volt}.
+  \item Compute the worst-case SoC estimation error after 1 hour if the
+        INA226 current measurement has a fixed offset error of
+        \SI{5}{\milli\ampere}.
+  \item Sketch a CAN bus physical layer (CANH, CANL) waveform for a
+        dominant then recessive bit.  Mark the differential voltages.
+\end{enumerate}
+
+\subsection{Procedure}
+
+\begin{checklistbox}{Week 4 Procedure Checklist}
+\begin{enumerate}[leftmargin=*]
+  \item[\ding{113}] Implement \texttt{BMS\_ApplyBalancing} and test: force
+        one cell high artificially (bench supply), verify the DCC bit is
+        set for that cell via \texttt{RDCFGA}.
+  \item[\ding{113}] Implement \texttt{SOC\_Update} and log SoC to UART.
+        Discharge pack through a known load resistor for 10 minutes.
+        Verify SoC decreases at the expected rate.
+  \item[\ding{113}] Wire SN65HVD230: CANH/CANL to second-node or
+        120\,$\Omega$ termination; TXD to PE5, RXD to PE4.  Confirm
+        120\,$\Omega$ termination at both ends of the bus.
+  \item[\ding{113}] Initialise CAN0 at 500\,kbit/s and transmit frame
+        0x100 in a loop; view with a USB-CAN adapter or second TIVA.
+  \item[\ding{113}] Implement \texttt{CAN\_SendTelemetry} and verify all
+        three frame IDs appear on the bus.
+  \item[\ding{113}] Run the complete integrated system for 5 minutes.
+        Record cell voltages, pack current, SoC, and fault status from
+        CAN frames.  Plot on PC.
+  \item[\ding{113}] Demonstrate integration checklist below to TA.
+\end{enumerate}
+\end{checklistbox}
+
+\subsubsection{Integration Demo Checklist}
+The following must be demonstrated live to the TA to receive full marks:
+
+\begin{checklistbox}{Integration Demo --- TA Sign-off}
+\begin{enumerate}[leftmargin=*]
+  \item[\ding{113}] All 8 cell voltages displayed on OLED, updated every
+        500\,ms.
+  \item[\ding{113}] Pack current and SoC displayed on OLED.
+  \item[\ding{113}] All 4 CAN frames visible on bus analyser at 100\,ms and
+        500\,ms intervals.
+  \item[\ding{113}] OVP fault triggered and cleared (with pack isolation).
+  \item[\ding{113}] OCP fault triggered and cleared.
+  \item[\ding{113}] At least one cell balancing cycle observed (DCC bits
+        set, cell voltage decreasing).
+  \item[\ding{113}] SoC tracking correct over a 5-minute discharge.
+\end{enumerate}
+\end{checklistbox}
+
+\subsection{Report Questions}
+\begin{enumerate}[leftmargin=*]
+  \item Plot cell voltages, pack current, and SoC against time for a
+        complete 5-minute discharge/charge cycle.  Discuss the shape of
+        the SoC curve and any drift.
+  \item Compare the SoC estimate from coulomb counting to the OCV estimate
+        (from the NiMH OCV-SoC curve in Table~\ref{tab:ocvsoc}).  What is
+        the error after 30 minutes?
+  \item Extend the CAN telemetry to include a ``request frame'' from a
+        remote node that commands the BMS to enter balancing mode.  Describe
+        the required changes to the firmware and CAN arbitration.
+  \item Calculate the power lost in the balancing resistors for a worst-case
+        scenario where 4 cells are simultaneously balancing at \SI{1.42}{\volt}.
+\end{enumerate}
+
+\begin{table}[h!]
+\centering
+\caption{NiMH OCV vs.\ SoC lookup table (approximate, 25\,$^\circ$C, 0.1\,C rate).}
+\label{tab:ocvsoc}
+\begin{tabular}{@{}cc@{}}
+\toprule
+\textbf{SoC (\%)} & \textbf{OCV (V/cell)} \\
+\midrule
+100 & 1.400 \\
+90  & 1.350 \\
+80  & 1.320 \\
+70  & 1.295 \\
+60  & 1.270 \\
+50  & 1.245 \\
+40  & 1.215 \\
+30  & 1.185 \\
+20  & 1.150 \\
+10  & 1.100 \\
+0   & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+% ============================================================
+\appendix
+% ============================================================
+
+% ============================================================
+\section{LTC6811-2 Register Reference}
+% ============================================================
+
+\subsection{Configuration Register Group A (CFGRA)}
+\begin{table}[h!]
+\centering
+\caption{CFGRA byte layout.}
+\label{tab:cfgra}
+\begin{tabular}{@{}cccccl@{}}
+\toprule
+\textbf{Byte} & \textbf{Bits [7:4]} & \textbf{Bits [3:0]} & \textbf{Field} &
+\textbf{Default} & \textbf{Description} \\
+\midrule
+0 & DCTO[3:0] & --- & DCTO & 0x0 & Discharge timer (0=disabled) \\
+0 & --- & REFON,SWTRD,ADCOPT & --- & 0x0 & Reference always-on; S/W timer; ADC opt \\
+1 & VUV[7:0]  & ---   & VUV  & 0x00 & Under-voltage comparison value, LSByte \\
+2 & VOV[3:0]  & VUV[11:8] & VOV/VUV & --- & Upper nibble VUV, lower nibble VOV[3:0] \\
+3 & VOV[11:4] & ---   & VOV  & 0x00 & Over-voltage comparison value upper byte \\
+4 & DCC8--1   & ---   & DCC  & 0x00 & Discharge cell 8 to 1 \\
+5 & DCTO      & DCC12--9 & --- & 0x00 & Discharge timer and cells 9--12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Voltage threshold calculation:
+\begin{align}
+  V_{UV\_thresh} &= (\text{VUV}+1) \times 16 \times \SI{100}{\micro\volt} \\
+  V_{OV\_thresh} &= \text{VOV} \times 16 \times \SI{100}{\micro\volt}
+\end{align}
+
+\subsection{Cell Voltage Register Groups}
+\begin{table}[h!]
+\centering
+\caption{Cell voltage register groups.}
+\label{tab:cvregs}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Group} & \textbf{Read CMD} & \textbf{Cells} & \textbf{Bytes} &
+\textbf{LSB value} \\
+\midrule
+CVA & RDCVA (0x00,0x04) & C1, C2, C3 & 6 + 2 PEC & \SI{100}{\micro\volt} \\
+CVB & RDCVB (0x00,0x06) & C4, C5, C6 & 6 + 2 PEC & \SI{100}{\micro\volt} \\
+CVC & RDCVC (0x00,0x08) & C7, C8, C9 & 6 + 2 PEC & \SI{100}{\micro\volt} \\
+CVD & RDCVD (0x00,0x0A) & C10,C11,C12& 6 + 2 PEC & \SI{100}{\micro\volt} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each 6-byte payload contains three 16-bit unsigned integers
+(little-endian).  The cell voltage in volts is:
+\begin{equation}
+  V_{cell} = \frac{\text{Register Value}}{10000}
+\end{equation}
+
+\subsection{Status Register Groups}
+\begin{table}[h!]
+\centering
+\caption{Status register A (STATA) fields.}
+\label{tab:stata}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Bits} & \textbf{Field} & \textbf{LSB} & \textbf{Description} \\
+\midrule
+[15:0] & SC   & \SI{100}{\micro\volt} & Sum of all cells \\
+[31:16]& ITMP & \SI{0.1}{\celsius/LSB} & Internal die temperature \\
+[47:32]& VA   & \SI{100}{\micro\volt} & Analog power-supply voltage \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================
+\section{INA226 Register Reference}
+% ============================================================
+
+\begin{table}[h!]
+\centering
+\caption{INA226 register map.}
+\label{tab:ina226regs}
+\begin{tabular}{@{}clcl@{}}
+\toprule
+\textbf{Addr} & \textbf{Name} & \textbf{R/W} & \textbf{Description} \\
+\midrule
+0x00 & Configuration & R/W &
+  Averaging, conversion time, operating mode \\
+0x01 & Shunt Voltage & R &
+  Differential shunt voltage, LSB = \SI{2.5}{\micro\volt}, signed 16-bit \\
+0x02 & Bus Voltage & R &
+  Bus voltage (not including shunt), LSB = \SI{1.25}{\milli\volt} \\
+0x03 & Power & R &
+  Power = Bus $\times$ Current (with calibration), LSB = 25$\times I_{LSB}$ \\
+0x04 & Current & R &
+  Current register (requires calibration write), LSB = $I_{LSB}$ \\
+0x05 & Calibration & R/W &
+  Sets $I_{LSB}$: $\text{Cal} = 0.00512 / (I_{LSB} \times R_{shunt})$ \\
+0x06 & Mask/Enable & R/W &
+  Alert configuration \\
+0x07 & Alert Limit & R/W &
+  Alert threshold value \\
+0xFF & Die ID & R &
+  Manufacturer (0x5449) and die revision \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Configuration Register (0x00) Bit Fields}
+\begin{table}[h!]
+\centering
+\caption{INA226 Configuration Register bit fields.}
+\label{tab:inaconfig}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Bits} & \textbf{Name} & \textbf{Description} \\
+\midrule
+[15:13] & AVG   & Averaging: 000=1, 001=4, 010=16, 011=64, 100=128, ... \\
+[12:9]  & VBUSCT & Bus voltage conversion time (001=140$\mu$s ... 111=8.244ms) \\
+[8:6]   & VSHCT & Shunt voltage conversion time \\
+[2:0]   & MODE  & 000=power-down, 011=shunt+bus continuous, 111=shunt+bus \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Recommended configuration for this lab:
+\texttt{0x4127} = AVG=128, VBUSCT=1.1ms, VSHCT=1.1ms, MODE=continuous.
+
+% ============================================================
+\section{Complete Firmware Source Listing}
+% ============================================================
+
+\subsection{main.c}
+
+\begin{lstlisting}[caption={main.c --- top-level initialisation and control loop.},
+                   label={lst:main}]
+#include <stdint.h>
+#include <stdbool.h>
+#include "inc/hw_memmap.h"
+#include "driverlib/sysctl.h"
+#include "driverlib/uart.h"
+#include "utils/uartstdio.h"
+#include "ltc6811.h"
+#include "ina226.h"
+#include "bms_prot.h"
+#include "bms_soc.h"
+#include "can_telemetry.h"
+#include "oled.h"
+
+static uint32_t g_sysClk;
+
+static void SysTick_Init(void)
+{
+    /* 1 ms SysTick interrupt */
+    SysTickPeriodSet(g_sysClk / 1000u);
+    SysTickIntEnable();
+    SysTickEnable();
+}
+
+static void UART0_Init(void)
+{
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_GPIOA);
+    SysCtlPeripheralEnable(SYSCTL_PERIPH_UART0);
+    GPIOPinConfigure(GPIO_PA0_U0RX);
+    GPIOPinConfigure(GPIO_PA1_U0TX);
+    GPIOPinTypeUART(GPIO_PORTA_BASE, GPIO_PIN_0 | GPIO_PIN_1);
+    UARTStdioConfig(0, 115200, g_sysClk);
+}
+
+int main(void)
+{
+    /* Set system clock to 120 MHz (PLL from 25 MHz crystal) */
+    g_sysClk = SysCtlClockFreqSet(
+        SYSCTL_XTAL_25MHZ | SYSCTL_OSC_MAIN |
+        SYSCTL_USE_PLL | SYSCTL_CFG_VCO_480,
+        120000000u);
+
+    UART0_Init();
+    SysTick_Init();
+    ADC0_Init();
+    LTC6811_SPI_Init(g_sysClk);
+    INA226_Init(g_sysClk);
+    Protection_Init();
+    CAN_Init(g_sysClk);
+    OLED_Init(g_sysClk);
+
+    UARTprintf("BMS Firmware v1.0 -- System clock %d Hz\n", g_sysClk);
+
+    SOC_Reset(0.80f); /* assume 80% at startup */
+
+    /* Allow pack settle time */
+    SysCtlDelay(g_sysClk / 10);
+    Protection_Connect();
+
+    LTC_CellData_t cells;
+    uint32_t       loop_count = 0;
+    uint32_t       can_count  = 0;
+
+    while(1)
+    {
+        /* --- 1. Measure cell voltages via LTC6811 --- */
+        LTC6811_Wake();
+        LTC6811_StartCellADC();
+        SysCtlDelay(g_sysClk / 400); /* 2.5 ms */
+        if (!LTC6811_ReadCellVoltages(&cells)) {
+            UARTprintf("PEC error!\n");
+            continue;
+        }
+
+        /* --- 2. Measure current and bus voltage --- */
+        float current_mA = INA226_GetCurrentmA();
+        float busV_mV    = INA226_GetBusVoltage_mV();
+
+        /* --- 3. Update SoC --- */
+        SOC_Update(current_mA);
+        float soc = SOC_GetPercent();
+
+        /* --- 4. Apply balancing --- */
+        BMS_ApplyBalancing(&cells);
+
+        /* --- 5. Check faults --- */
+        BMS_Tick();
+        uint8_t fault = BMS_GetFault();
+
+        /* --- 6. CAN telemetry every 10 loops (100 ms) --- */
+        can_count++;
+        if (can_count >= 10) {
+            can_count = 0;
+            CAN_SendTelemetry(&cells, current_mA, busV_mV, soc, fault);
+        }
+
+        /* --- 7. OLED update every 50 loops (500 ms) --- */
+        loop_count++;
+        if (loop_count >= 50) {
+            loop_count = 0;
+            OLED_DisplayBMS(&cells, current_mA, soc, fault);
+            /* UART debug dump */
+            for (uint8_t i = 0; i < 8; i++)
+                UARTprintf("C%d=%.3fV ", i+1, cells.voltage[i]);
+            UARTprintf("I=%.1fmA SoC=%.1f%%\n", current_mA, soc);
+        }
+
+        SysCtlDelay(g_sysClk / 100); /* ~10 ms loop */
+    }
+}
+\end{lstlisting}
+
+\subsection{bms\_config.h}
+
+\begin{lstlisting}[caption={bms\_config.h --- compile-time parameters.},
+                   label={lst:bmsconfig}]
+#ifndef BMS_CONFIG_H
+#define BMS_CONFIG_H
+
+/* Cell chemistry selection */
+#define CHEM_NIMH     1
+#define CHEM_ALKALINE 2
+#define CELL_CHEM     CHEM_NIMH
+
+#if CELL_CHEM == CHEM_NIMH
+  #define OVP_THRESH_V   1.45f
+  #define UVP_THRESH_V   1.00f
+  #define NOM_V_PER_CELL 1.20f
+  #define Q_NOMINAL_MAH  2500.0f
+#elif CELL_CHEM == CHEM_ALKALINE
+  #define OVP_THRESH_V   1.55f
+  #define UVP_THRESH_V   0.90f
+  #define NOM_V_PER_CELL 1.50f
+  #define Q_NOMINAL_MAH  2850.0f
+#endif
+
+#define NUM_SERIES_CELLS 8u
+
+/* Current limits */
+#define OCP_THRESH_MA  2000.0f   /* milliamps */
+#define OCP_HYST_MA    200.0f
+
+/* Temperature limits */
+#define OTP_THRESH_C   45.0f    /* Celsius */
+#define OTP_HYST_C     5.0f
+
+/* Balancing */
+#define BAL_HYST_MV    5.0f     /* millivolts */
+
+/* Shunt resistor */
+#define R_SHUNT_OHMS   0.010f   /* 10 mOhm */
+#define I_LSB_MA       1.0f     /* INA226 current LSB */
+
+/* CAN */
+#define CAN_BITRATE    500000u  /* bits/s */
+
+#endif /* BMS_CONFIG_H */
+\end{lstlisting}
+
+% ============================================================
+\section{System Schematic}
+% ============================================================
+
+The following figure shows the complete BMS system schematic drawn with
+Circ\-ui\-Ti\-kZ.  For clarity, power-supply decoupling capacitors
+(100\,nF in parallel with 10\,\si{\micro\farad} on each IC supply pin) are
+omitted from the schematic but \textbf{must} be fitted on the hardware.
+
+\begin{figure}[h!]
+\centering
+\begin{circuitikz}[scale=0.72, transform shape,
+    every node/.style={font=\scriptsize}]
+
+% ---- Cell stack (left side) ----
+\foreach \n/\y in {1/0, 2/1.4, 3/2.8, 4/4.2, 5/5.6, 6/7.0, 7/8.4, 8/9.8} {
+  \draw (0,\y) to[battery, l_=C\n] (0,{\y+1.2});
+}
+% Pack terminals
+\draw (0,0) node[left]{C0 (GND)} -- (1.5,0);
+\draw (0,11.0) node[left]{C8} -- (1.5,11.0);
+
+% ---- Shunt resistor (10 mOhm) ----
+\draw (1.5,11.0) to[R, l=\SI{10}{\milli\ohm}, n=shunt] (4.0,11.0);
+\draw (1.5,11.0) node[above]{V$_{INP}$};
+\draw (4.0,11.0) node[above]{V$_{INN}$};
+
+% ---- INA226 (top right) ----
+\node[draw, fill=orange!15, minimum width=2cm, minimum height=1.5cm,
+      anchor=south west] at (4.5,10.3) (ina) {INA226\\0x40};
+\draw (4.5,11.0) -- (ina.west);
+\draw (ina.east) ++(0,0.3) node[right]{SCL $\to$ PB2};
+\draw (ina.east) ++(0,-0.3) node[right]{SDA $\to$ PB3};
+
+% ---- N-FET (discharge) ----
+\draw (4.0,11.0) to[Tnmos, n=nfet] (4.0,8.8);
+\node[right] at (nfet.gate) {UCC27517 OUT};
+\node[above right] at (nfet.drain) {};
+
+% ---- Relay ----
+\draw (4.0,8.8) to[nos, n=relay, l=G5LE-1] (4.0,7.5);
+\draw (4.0,7.5) -- (1.5,7.5) -- (1.5,0) -- (0,0);
+
+% ---- Load connector ----
+\draw (4.0,11.0) -- (7.0,11.0) to[short,-o] (7.5,11.0)
+      node[right]{LOAD$+$};
+\draw (4.0,7.5) -- (7.0,7.5) to[short,-o] (7.5,7.5)
+      node[right]{LOAD$-$};
+
+% ---- Cell taps to LTC6811 ----
+\node[draw, fill=orange!15, minimum width=2.4cm, minimum height=3.5cm,
+      anchor=north west] at (5.5,6.5) (ltc) {LTC6811-2\\C0--C8\\\tiny(SPI to TIVA)};
+\foreach \n/\y in {0/0, 2/1.4, 4/2.8, 6/4.2, 8/5.6} {
+  \draw (1.5,\y) -- (5.5,\y);
+}
+
+% ---- TIVA MCU ----
+\node[draw, fill=green!15, minimum width=3.0cm, minimum height=4.0cm,
+      anchor=north west] at (8.0,6.0) (tiva)
+      {TIVA\\TM4C1294NCPDT\\{\tiny SSI0 $\cdot$ I2C0 $\cdot$ CAN0}};
+
+% ---- CAN transceiver ----
+\node[draw, fill=blue!12, minimum width=2.2cm, minimum height=1.2cm,
+      anchor=south west] at (8.0,0.5) (can_ic)
+      {SN65HVD230};
+\draw (can_ic.north) -- (tiva.south);
+\draw (can_ic.east) ++(0,0.2) node[right]{CANH};
+\draw (can_ic.east) ++(0,-0.2) node[right]{CANL};
+
+% ---- LTC SPI lines ----
+\draw[dashed,->] (ltc.east) -- (tiva.west) node[midway,above]
+      {\tiny SPI};
+% ---- INA I2C lines (already labelled above) ----
+
+\end{circuitikz}
+\caption{Complete BMS system schematic (simplified; decoupling omitted).}
+\label{fig:fullschematic}
+\end{figure}
+
+\begin{notebox}
+The complete KiCad project (schematic + PCB) is available in the
+\texttt{hardware/} directory of the course repository.  Students are
+encouraged to inspect the PCB layout to understand ground-plane partitioning
+and current-path routing.
+\end{notebox}
+
+% ============================================================
+%  End of document
+% ============================================================
+\end{document}
